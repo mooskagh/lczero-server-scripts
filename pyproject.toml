@@ -10,4 +10,10 @@ dependencies = [
 ]
 
 [project.scripts]
-tb2influx = "src.tb2influx:main"
+tb2influx = "tb2influx:main"
+
+[tool.uv]
+package = true
+
+[tool.setuptools.packages.find]
+where = ["src"]

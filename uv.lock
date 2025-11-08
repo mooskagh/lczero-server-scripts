@@ -172,7 +172,7 @@ wheels = [
 [[package]]
 name = "lczero-server-scripts"
 version = "0.1.0"
-source = { virtual = "." }
+source = { editable = "." }
 dependencies = [
     { name = "influxdb" },
     { name = "tensorboard" },
