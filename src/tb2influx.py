@@ -37,7 +37,7 @@ def parse_run_tags(run_path: str, level_to_tag: dict[str, str]) -> dict[str, str
 
 def read_tensorboard_data(
     logdir: str,
-) -> list[tuple[str, dict[str, list[tuple[int, float]]]]]:
+) -> list[tuple[str, dict[str, list[tuple[int, float, float]]]]]:
     logdir_path = Path(logdir).expanduser()
     runs_data = []
 
@@ -47,7 +47,7 @@ def read_tensorboard_data(
         run_dir = run_path.parent
         relative_path = run_dir.relative_to(logdir_path)
 
-        run_scalars: dict[str, list[tuple[int, float]]] = {}
+        run_scalars: dict[str, list[tuple[int, float, float]]] = {}
 
         try:
             for event in tf.compat.v1.train.summary_iterator(str(run_path)):
@@ -58,13 +58,17 @@ def read_tensorboard_data(
                     if value.HasField("simple_value"):
                         if value.tag not in run_scalars:
                             run_scalars[value.tag] = []
-                        run_scalars[value.tag].append((event.step, value.simple_value))
+                        run_scalars[value.tag].append(
+                            (event.step, value.simple_value, event.wall_time)
+                        )
                     elif value.tensor.ByteSize():
                         t = tf.make_ndarray(value.tensor)
                         if t.ndim == 0:
                             if value.tag not in run_scalars:
                                 run_scalars[value.tag] = []
-                            run_scalars[value.tag].append((event.step, float(t)))
+                            run_scalars[value.tag].append(
+                                (event.step, float(t), event.wall_time)
+                            )
         except tf.errors.DataLossError as e:
             print(f"Warning: Skipping corrupted file {run_path}: {e}")
             continue
@@ -77,10 +81,11 @@ def read_tensorboard_data(
 def write_to_influxdb(
     client: InfluxDBClient,
     database: str,
-    runs_data: list[tuple[str, dict[str, list[tuple[int, float]]]]],
+    runs_data: list[tuple[str, dict[str, list[tuple[int, float, float]]]]],
     metrics_mapping: dict[str, str],
     level_to_tag: dict[str, str],
     measurement: str,
+    ensure_monotonic: bool,
     overwrite: bool,
 ) -> None:
     client.switch_database(database)
@@ -88,22 +93,51 @@ def write_to_influxdb(
     for run_path, scalars in tqdm(runs_data, desc="Writing to InfluxDB", unit="run"):
         tags = parse_run_tags(run_path, level_to_tag)
 
-        step_data: dict[int, dict[str, float]] = {}
+        time_data: dict[float, dict[str, Any]] = {}
 
         for tb_metric, data_points in scalars.items():
             influx_field = metrics_mapping.get(tb_metric, tb_metric)
 
-            for step, value in data_points:
-                if step not in step_data:
-                    step_data[step] = {}
-                step_data[step][influx_field] = value
+            for step, value, wall_time in data_points:
+                if wall_time not in time_data:
+                    time_data[wall_time] = {"step": step}
+                time_data[wall_time][influx_field] = value
+
+        if ensure_monotonic:
+            sorted_times = sorted(time_data.keys())
+            max_step_seen = -1
+            filtered_data = {}
+
+            for wall_time in sorted_times:
+                current_step = time_data[wall_time]["step"]
+
+                if current_step < max_step_seen:
+                    tag_filter = " AND ".join(f"{k}='{v}'" for k, v in tags.items())
+                    query = f'SELECT step FROM "{measurement}"'
+                    if tag_filter:
+                        query += f" WHERE {tag_filter}"
+                    query += f" AND step >= {current_step}"
+
+                    existing = client.query(query)
+                    if len(list(existing.get_points())) > 0:
+                        delete_query = f'DELETE FROM "{measurement}"'
+                        if tag_filter:
+                            delete_query += f" WHERE {tag_filter}"
+                        delete_query += f" AND step >= {current_step}"
+                        client.query(delete_query)
+                    continue
+
+                max_step_seen = max(max_step_seen, current_step)
+                filtered_data[wall_time] = time_data[wall_time]
+
+            time_data = filtered_data
 
         points: list[dict[str, Any]] = []
-        for step, fields in step_data.items():
+        for wall_time, fields in time_data.items():
             point = {
                 "measurement": measurement,
                 "tags": tags,
-                "time": step,
+                "time": int(wall_time),
                 "fields": fields,
             }
             points.append(point)
@@ -136,6 +170,11 @@ def main() -> None:
         "--measurement", required=True, help="InfluxDB measurement name"
     )
     parser.add_argument(
+        "--ensure-monotonic",
+        action="store_true",
+        help="Skip backwards steps and delete existing data for re-runs",
+    )
+    parser.add_argument(
         "--overwrite",
         action="store_true",
         help="Overwrite existing data points",
@@ -156,6 +195,7 @@ def main() -> None:
         metrics_mapping,
         level_to_tag,
         args.measurement,
+        args.ensure_monotonic,
         args.overwrite,
     )
 
