@@ -48,21 +48,25 @@ def read_tensorboard_data(
 
         run_scalars: dict[str, list[tuple[int, float]]] = {}
 
-        for event in tf.compat.v1.train.summary_iterator(str(run_path)):
-            if not event.summary.value:
-                continue
+        try:
+            for event in tf.compat.v1.train.summary_iterator(str(run_path)):
+                if not event.summary.value:
+                    continue
 
-            for value in event.summary.value:
-                if value.HasField("simple_value"):
-                    if value.tag not in run_scalars:
-                        run_scalars[value.tag] = []
-                    run_scalars[value.tag].append((event.step, value.simple_value))
-                elif value.tensor.ByteSize():
-                    t = tf.make_ndarray(value.tensor)
-                    if t.ndim == 0:
+                for value in event.summary.value:
+                    if value.HasField("simple_value"):
                         if value.tag not in run_scalars:
                             run_scalars[value.tag] = []
-                        run_scalars[value.tag].append((event.step, float(t)))
+                        run_scalars[value.tag].append((event.step, value.simple_value))
+                    elif value.tensor.ByteSize():
+                        t = tf.make_ndarray(value.tensor)
+                        if t.ndim == 0:
+                            if value.tag not in run_scalars:
+                                run_scalars[value.tag] = []
+                            run_scalars[value.tag].append((event.step, float(t)))
+        except tf.errors.DataLossError as e:
+            print(f"Warning: Skipping corrupted file {run_path}: {e}")
+            continue
 
         runs_data.append((str(relative_path), run_scalars))
 
