@@ -7,7 +7,6 @@ from urllib.parse import urlparse
 
 import tensorflow as tf  # type: ignore[import-untyped]
 from influxdb import InfluxDBClient  # type: ignore[import-not-found, import-untyped]
-from tensorflow.core.util import tensor_util  # type: ignore[import-untyped]
 from tqdm import tqdm  # type: ignore[import-untyped]
 
 
@@ -59,7 +58,7 @@ def read_tensorboard_data(
                         run_scalars[value.tag] = []
                     run_scalars[value.tag].append((event.step, value.simple_value))
                 elif value.tensor.ByteSize():
-                    t = tensor_util.MakeNdarray(value.tensor)
+                    t = tf.make_ndarray(value.tensor)
                     if t.ndim == 0:
                         if value.tag not in run_scalars:
                             run_scalars[value.tag] = []
