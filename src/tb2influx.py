@@ -9,6 +9,7 @@ from influxdb import InfluxDBClient  # type: ignore[import-not-found, import-unt
 from tensorboard.backend.event_processing.event_accumulator import (  # type: ignore[import-untyped]
     EventAccumulator,
 )
+from tqdm import tqdm  # type: ignore[import-untyped]
 
 
 def parse_config(config_path: str) -> tuple[dict[str, str], dict[str, str]]:
@@ -38,10 +39,12 @@ def parse_run_tags(run_path: str, level_to_tag: dict[str, str]) -> dict[str, str
 def read_tensorboard_data(
     logdir: str,
 ) -> list[tuple[str, dict[str, list[tuple[int, float]]]]]:
-    logdir_path = Path(logdir)
+    logdir_path = Path(logdir).expanduser()
     runs_data = []
 
-    for run_path in logdir_path.rglob("events.out.tfevents.*"):
+    run_paths = list(logdir_path.rglob("events.out.tfevents.*"))
+
+    for run_path in tqdm(run_paths, desc="Reading TensorBoard runs", unit="run"):
         run_dir = run_path.parent
         relative_path = run_dir.relative_to(logdir_path)
 
@@ -70,7 +73,7 @@ def write_to_influxdb(
 ) -> None:
     client.switch_database(database)
 
-    for run_path, scalars in runs_data:
+    for run_path, scalars in tqdm(runs_data, desc="Writing to InfluxDB", unit="run"):
         tags = parse_run_tags(run_path, level_to_tag)
 
         for tb_metric, data_points in scalars.items():
