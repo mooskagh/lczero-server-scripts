@@ -5,10 +5,9 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
+import tensorflow as tf  # type: ignore[import-untyped]
 from influxdb import InfluxDBClient  # type: ignore[import-not-found, import-untyped]
-from tensorboard.backend.event_processing.event_accumulator import (  # type: ignore[import-untyped]
-    EventAccumulator,
-)
+from tensorflow.core.util import tensor_util  # type: ignore[import-untyped]
 from tqdm import tqdm  # type: ignore[import-untyped]
 
 
@@ -48,15 +47,23 @@ def read_tensorboard_data(
         run_dir = run_path.parent
         relative_path = run_dir.relative_to(logdir_path)
 
-        ea = EventAccumulator(str(run_dir))
-        ea.Reload()
+        run_scalars: dict[str, list[tuple[int, float]]] = {}
 
-        scalar_tags = ea.Tags().get("scalars", [])
+        for event in tf.train.summary_iterator(str(run_path)):
+            if not event.summary.value:
+                continue
 
-        run_scalars = {}
-        for tag in scalar_tags:
-            events = ea.Scalars(tag)
-            run_scalars[tag] = [(e.step, e.value) for e in events]
+            for value in event.summary.value:
+                if value.HasField("simple_value"):
+                    if value.tag not in run_scalars:
+                        run_scalars[value.tag] = []
+                    run_scalars[value.tag].append((event.step, value.simple_value))
+                elif value.tensor.ByteSize():
+                    t = tensor_util.MakeNdarray(value.tensor)
+                    if t.ndim == 0:
+                        if value.tag not in run_scalars:
+                            run_scalars[value.tag] = []
+                        run_scalars[value.tag].append((event.step, float(t)))
 
         runs_data.append((str(relative_path), run_scalars))
 
