@@ -151,7 +151,7 @@ def write_to_influxdb(
             points.append(point)
 
         if points:
-            client.write_points(points)
+            client.write_points(points, time_precision="s")
 
 
 def main() -> None:
