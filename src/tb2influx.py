@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 import argparse
 import configparser
+import time
 from pathlib import Path
-from typing import Any
+from typing import Any, Optional
 from urllib.parse import urlparse
 
 import tensorflow as tf  # type: ignore[import-untyped]
@@ -36,10 +37,14 @@ def parse_run_tags(run_path: str, level_to_tag: dict[str, str]) -> dict[str, str
 
 
 def read_tensorboard_data(
-    logdir: str,
+    logdir: str, period_hours: Optional[float] = None
 ) -> list[tuple[str, dict[str, list[tuple[int, float, float]]]]]:
     logdir_path = Path(logdir).expanduser()
     runs_data = []
+
+    cutoff_time = None
+    if period_hours is not None:
+        cutoff_time = time.time() - (period_hours * 3600)
 
     run_paths = list(logdir_path.rglob("events.out.tfevents.*"))
 
@@ -52,6 +57,9 @@ def read_tensorboard_data(
         try:
             for event in tf.compat.v1.train.summary_iterator(str(run_path)):
                 if not event.summary.value:
+                    continue
+
+                if cutoff_time is not None and event.wall_time < cutoff_time:
                     continue
 
                 for value in event.summary.value:
@@ -175,6 +183,11 @@ def main() -> None:
         help="Skip backwards steps and delete existing data for re-runs",
     )
     parser.add_argument(
+        "--period-hours",
+        type=float,
+        help="Only process data from the last N hours (useful for frequent runs)",
+    )
+    parser.add_argument(
         "--overwrite",
         action="store_true",
         help="Overwrite existing data points",
@@ -184,7 +197,7 @@ def main() -> None:
 
     metrics_mapping, level_to_tag = parse_config(args.config_file)
 
-    runs_data = read_tensorboard_data(args.tensorboard_logdir)
+    runs_data = read_tensorboard_data(args.tensorboard_logdir, args.period_hours)
 
     parsed = urlparse(args.influxdb_url)
     client = InfluxDBClient(host=parsed.hostname, port=parsed.port or 8086)
