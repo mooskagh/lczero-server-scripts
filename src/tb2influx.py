@@ -79,6 +79,7 @@ def write_to_influxdb(
     runs_data: list[tuple[str, dict[str, list[tuple[int, float]]]]],
     metrics_mapping: dict[str, str],
     level_to_tag: dict[str, str],
+    measurement: str,
     overwrite: bool,
 ) -> None:
     client.switch_database(database)
@@ -86,22 +87,28 @@ def write_to_influxdb(
     for run_path, scalars in tqdm(runs_data, desc="Writing to InfluxDB", unit="run"):
         tags = parse_run_tags(run_path, level_to_tag)
 
-        all_points: list[dict[str, Any]] = []
+        step_data: dict[int, dict[str, float]] = {}
 
         for tb_metric, data_points in scalars.items():
-            influx_metric = metrics_mapping.get(tb_metric, tb_metric)
+            influx_field = metrics_mapping.get(tb_metric, tb_metric)
 
             for step, value in data_points:
-                point = {
-                    "measurement": influx_metric,
-                    "tags": tags,
-                    "time": step,
-                    "fields": {"value": value},
-                }
-                all_points.append(point)
+                if step not in step_data:
+                    step_data[step] = {}
+                step_data[step][influx_field] = value
 
-        if all_points:
-            client.write_points(all_points, time_precision="s")
+        points: list[dict[str, Any]] = []
+        for step, fields in step_data.items():
+            point = {
+                "measurement": measurement,
+                "tags": tags,
+                "time": step,
+                "fields": fields,
+            }
+            points.append(point)
+
+        if points:
+            client.write_points(points)
 
 
 def main() -> None:
@@ -125,6 +132,9 @@ def main() -> None:
         "--config-file", required=True, help="Path to configuration file"
     )
     parser.add_argument(
+        "--measurement", required=True, help="InfluxDB measurement name"
+    )
+    parser.add_argument(
         "--overwrite",
         action="store_true",
         help="Overwrite existing data points",
@@ -144,6 +154,7 @@ def main() -> None:
         runs_data,
         metrics_mapping,
         level_to_tag,
+        args.measurement,
         args.overwrite,
     )
 
