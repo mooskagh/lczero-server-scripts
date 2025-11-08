@@ -15,4 +15,14 @@ format-python:
     uv run ruff format src/
     uv run ruff check --fix src/
 
-check: check-python
+# Check if all C++ files in csrc/ are formatted according to clang-format
+check-cpp:
+    find csrc/ -name "*.cpp" -o -name "*.cc" -o -name "*.cxx" -o -name "*.h" -o -name "*.hpp" | xargs clang-format --dry-run --Werror
+
+# Format all C++ files in csrc/ using clang-format
+format-cpp:
+    find csrc/ -name "*.cpp" -o -name "*.cc" -o -name "*.cxx" -o -name "*.h" -o -name "*.hpp" | xargs clang-format -i
+
+check: check-python check-cpp
+
+format: format-cpp format-proto
