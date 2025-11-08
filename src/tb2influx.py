@@ -14,7 +14,8 @@ def parse_config(config_path: str) -> tuple[dict[str, str], dict[str, str]]:
     config = configparser.ConfigParser()
     config.read(config_path)
 
-    metrics = dict(config["metrics"]) if "metrics" in config else {}
+    metrics_config = dict(config["metrics"]) if "metrics" in config else {}
+    metrics = {v: k for k, v in metrics_config.items()}
     level_to_tag = (
         dict(config["dataset_level_to_tag"]) if "dataset_level_to_tag" in config else {}
     )
