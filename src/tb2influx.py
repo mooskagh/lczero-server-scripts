@@ -1,0 +1,147 @@
+#!/usr/bin/env python3
+import argparse
+import configparser
+from pathlib import Path
+from typing import Any
+
+from influxdb import InfluxDBClient  # type: ignore[import-not-found, import-untyped]
+from tensorboard.backend.event_processing.event_accumulator import (  # type: ignore[import-untyped]
+    EventAccumulator,
+)
+
+
+def parse_config(config_path: str) -> tuple[dict[str, str], dict[str, str]]:
+    config = configparser.ConfigParser()
+    config.read(config_path)
+
+    metrics = dict(config["metrics"]) if "metrics" in config else {}
+    level_to_tag = (
+        dict(config["dataset_level_to_tag"]) if "dataset_level_to_tag" in config else {}
+    )
+
+    return metrics, level_to_tag
+
+
+def parse_run_tags(run_path: str, level_to_tag: dict[str, str]) -> dict[str, str]:
+    parts = run_path.strip("/").split("/")
+    tags = {}
+
+    for i, part in enumerate(parts):
+        level_key = f"level{i}"
+        if level_key in level_to_tag:
+            tags[level_to_tag[level_key]] = part
+
+    return tags
+
+
+def read_tensorboard_data(
+    logdir: str,
+) -> list[tuple[str, dict[str, list[tuple[int, float]]]]]:
+    logdir_path = Path(logdir)
+    runs_data = []
+
+    for run_path in logdir_path.rglob("events.out.tfevents.*"):
+        run_dir = run_path.parent
+        relative_path = run_dir.relative_to(logdir_path)
+
+        ea = EventAccumulator(str(run_dir))
+        ea.Reload()
+
+        scalar_tags = ea.Tags().get("scalars", [])
+
+        run_scalars = {}
+        for tag in scalar_tags:
+            events = ea.Scalars(tag)
+            run_scalars[tag] = [(e.step, e.value) for e in events]
+
+        runs_data.append((str(relative_path), run_scalars))
+
+    return runs_data
+
+
+def write_to_influxdb(
+    client: InfluxDBClient,
+    database: str,
+    runs_data: list[tuple[str, dict[str, list[tuple[int, float]]]]],
+    metrics_mapping: dict[str, str],
+    level_to_tag: dict[str, str],
+    overwrite: bool,
+) -> None:
+    client.switch_database(database)
+
+    for run_path, scalars in runs_data:
+        tags = parse_run_tags(run_path, level_to_tag)
+
+        for tb_metric, data_points in scalars.items():
+            influx_metric = metrics_mapping.get(tb_metric, tb_metric)
+
+            points: list[dict[str, Any]] = []
+            for step, value in data_points:
+                point = {
+                    "measurement": influx_metric,
+                    "tags": tags,
+                    "time": step,
+                    "fields": {"value": value},
+                }
+                points.append(point)
+
+            if not overwrite:
+                tag_filter = " AND ".join(f"{k}='{v}'" for k, v in tags.items())
+                query = f'SELECT * FROM "{influx_metric}"'
+                if tag_filter:
+                    query += f" WHERE {tag_filter}"
+                existing_points = client.query(query)
+                existing_times = {p["time"] for p in existing_points.get_points()}
+                points = [p for p in points if p["time"] not in existing_times]
+
+            if points:
+                client.write_points(points, time_precision="s")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Migrate TensorBoard data to InfluxDB")
+    parser.add_argument(
+        "--tensorboard-logdir",
+        required=True,
+        help="TensorBoard logdir path",
+    )
+    parser.add_argument(
+        "--influxdb-url",
+        default="http://localhost:8086",
+        help="InfluxDB URL",
+    )
+    parser.add_argument(
+        "--influxdb-database",
+        required=True,
+        help="InfluxDB database name",
+    )
+    parser.add_argument(
+        "--config-file", required=True, help="Path to configuration file"
+    )
+    parser.add_argument(
+        "--overwrite",
+        action="store_true",
+        help="Overwrite existing data points",
+    )
+
+    args = parser.parse_args()
+
+    metrics_mapping, level_to_tag = parse_config(args.config_file)
+
+    runs_data = read_tensorboard_data(args.tensorboard_logdir)
+
+    client = InfluxDBClient.from_url(args.influxdb_url)
+    write_to_influxdb(
+        client,
+        args.influxdb_database,
+        runs_data,
+        metrics_mapping,
+        level_to_tag,
+        args.overwrite,
+    )
+
+    print(f"Successfully migrated {len(runs_data)} runs to InfluxDB")
+
+
+if __name__ == "__main__":
+    main()
