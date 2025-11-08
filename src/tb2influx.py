@@ -3,6 +3,7 @@ import argparse
 import configparser
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 from influxdb import InfluxDBClient  # type: ignore[import-not-found, import-untyped]
 from tensorboard.backend.event_processing.event_accumulator import (  # type: ignore[import-untyped]
@@ -130,7 +131,8 @@ def main() -> None:
 
     runs_data = read_tensorboard_data(args.tensorboard_logdir)
 
-    client = InfluxDBClient.from_url(args.influxdb_url)
+    parsed = urlparse(args.influxdb_url)
+    client = InfluxDBClient(host=parsed.hostname, port=parsed.port or 8086)
     write_to_influxdb(
         client,
         args.influxdb_database,
