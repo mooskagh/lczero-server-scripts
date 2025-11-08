@@ -86,10 +86,11 @@ def write_to_influxdb(
     for run_path, scalars in tqdm(runs_data, desc="Writing to InfluxDB", unit="run"):
         tags = parse_run_tags(run_path, level_to_tag)
 
+        all_points: list[dict[str, Any]] = []
+
         for tb_metric, data_points in scalars.items():
             influx_metric = metrics_mapping.get(tb_metric, tb_metric)
 
-            points: list[dict[str, Any]] = []
             for step, value in data_points:
                 point = {
                     "measurement": influx_metric,
@@ -97,19 +98,10 @@ def write_to_influxdb(
                     "time": step,
                     "fields": {"value": value},
                 }
-                points.append(point)
+                all_points.append(point)
 
-            if not overwrite:
-                tag_filter = " AND ".join(f"{k}='{v}'" for k, v in tags.items())
-                query = f'SELECT * FROM "{influx_metric}"'
-                if tag_filter:
-                    query += f" WHERE {tag_filter}"
-                existing_points = client.query(query)
-                existing_times = {p["time"] for p in existing_points.get_points()}
-                points = [p for p in points if p["time"] not in existing_times]
-
-            if points:
-                client.write_points(points, time_precision="s")
+        if all_points:
+            client.write_points(all_points, time_precision="s")
 
 
 def main() -> None:
