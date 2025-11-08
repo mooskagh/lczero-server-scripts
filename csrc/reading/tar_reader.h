@@ -47,7 +47,8 @@ class FileHandle {
 class TarReader {
  public:
   using Callback =
-      std::function<void(std::string filepath, FileHandle file, size_t length)>;
+      std::function<void(std::string_view tar_filename, std::string filepath,
+                         long offset, size_t length)>;
 
   TarReader(const std::filesystem::path& tar_path, size_t num_threads);
   ~TarReader();
@@ -60,6 +61,7 @@ class TarReader {
   TarReader& operator=(TarReader&&) = delete;
 
  private:
+  std::string tar_path_;
   FILE* file_;
   ThreadPool thread_pool_;
 };

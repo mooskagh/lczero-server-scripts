@@ -15,14 +15,23 @@ if cpp_compiler.get_id() == 'clang'
   add_project_arguments('-Wno-nullability-extension', language : 'cpp')
 endif
 
-includes = include_directories('csrc')
+includes = include_directories('csrc', 'libs/lc0/src')
 
-absl_dep = dependency('absl_log',
-                      fallback: ['abseil-cpp', 'absl_log_dep'],
-                      default_options : ['warning_level=0', 'cpp_std=c++20'])
+absl_log_dep = dependency('absl_log',
+                          fallback: ['abseil-cpp', 'absl_log_dep'],
+                          default_options : ['warning_level=0', 'cpp_std=c++20'])
+absl_log_init_dep = dependency('absl_log_initialize',
+                               fallback: ['abseil-cpp', 'absl_log_initialize_dep'],
+                               default_options : ['warning_level=0', 'cpp_std=c++20'])
+absl_flags_dep = dependency('absl_flags_parse',
+                            fallback: ['abseil-cpp', 'absl_flags_parse_dep'],
+                            default_options : ['warning_level=0', 'cpp_std=c++20'])
+zlib_dep = dependency('zlib')
 
 files = [
   'csrc/reading/tar_reader.cc',
+  'csrc/reading/process_file.cc',
+  'csrc/utils/gz.cc',
 ]
 
 trainingdata_stats_files = [
@@ -30,4 +39,5 @@ trainingdata_stats_files = [
 ]
 
 executable('trainingdata-stats', trainingdata_stats_files + files,
-           include_directories: includes, dependencies: absl_dep)
+           include_directories: includes,
+           dependencies: [absl_log_dep, absl_log_init_dep, absl_flags_dep, zlib_dep])

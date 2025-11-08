@@ -56,7 +56,9 @@ FileHandle FileHandle::Clone() const {
 }
 
 TarReader::TarReader(const std::filesystem::path& tar_path, size_t num_threads)
-    : file_(fopen(tar_path.string().c_str(), "rb")), thread_pool_(num_threads) {
+    : tar_path_(tar_path.string()),
+      file_(fopen(tar_path.string().c_str(), "rb")),
+      thread_pool_(num_threads) {
   if (!file_) {
     throw std::runtime_error("Failed to open tar file: " + tar_path.string());
   }
@@ -85,18 +87,13 @@ void TarReader::Process(Callback callback) {
     std::string filepath(header.name.data());
     const size_t file_size = ParseOctal(header.size);
     const size_t aligned_size = (file_size + 511) / 512 * 512;
-
-    FileHandle cloned_file = FileHandle(file_).Clone();
-    if (!cloned_file) {
-      LOG(ERROR) << "Failed to clone file handle";
-      fseek(file_, aligned_size, SEEK_CUR);
-      continue;
-    }
+    const long file_offset = ftell(file_);
 
     thread_pool_.WaitForAvailableThread();
-    thread_pool_.Enqueue([callback, filepath = std::move(filepath),
-                          file = std::move(cloned_file), file_size]() mutable {
-      callback(std::move(filepath), std::move(file), file_size);
+    thread_pool_.Enqueue([callback, tar_path = tar_path_,
+                          filepath = std::move(filepath), file_offset,
+                          file_size]() mutable {
+      callback(tar_path, std::move(filepath), file_offset, file_size);
     });
 
     fseek(file_, aligned_size, SEEK_CUR);
