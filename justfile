@@ -23,6 +23,9 @@ check-cpp:
 format-cpp:
     find csrc/ -name "*.cpp" -o -name "*.cc" -o -name "*.cxx" -o -name "*.h" -o -name "*.hpp" | xargs clang-format -i
 
-check: check-python check-cpp
+format: format-cpp format-python
 
-format: format-cpp format-proto
+build:
+    uv run meson compile -C build/release/
+
+check: check-python check-cpp build
