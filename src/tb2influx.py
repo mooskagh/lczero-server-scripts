@@ -48,7 +48,7 @@ def read_tensorboard_data(
 
         run_scalars: dict[str, list[tuple[int, float]]] = {}
 
-        for event in tf.train.summary_iterator(str(run_path)):
+        for event in tf.compat.v1.train.summary_iterator(str(run_path)):
             if not event.summary.value:
                 continue
 
