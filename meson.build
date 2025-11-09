@@ -41,6 +41,7 @@ files = [
   'csrc/stats/stats.cc',
   'csrc/stats/collectors/chunk_size.cc',
   'csrc/stats/collectors/policy_entropy.cc',
+  'csrc/stats/collectors/legal_moves.cc',
 ]
 
 trainingdata_stats_files = [

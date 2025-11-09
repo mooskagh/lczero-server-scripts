@@ -17,6 +17,7 @@
 #include "csrc/reading/process_file.h"
 #include "csrc/reading/tar_reader.h"
 #include "csrc/stats/collectors/chunk_size.h"
+#include "csrc/stats/collectors/legal_moves.h"
 #include "csrc/stats/collectors/policy_entropy.h"
 #include "csrc/stats/stats.h"
 
@@ -106,6 +107,7 @@ int main(int argc, char* argv[]) {
     StatsManager stats_manager(run, timestamp);
     stats_manager.RegisterCollector(std::make_unique<ChunkSize>());
     stats_manager.RegisterCollector(std::make_unique<PolicyEntropy>());
+    stats_manager.RegisterCollector(std::make_unique<LegalMoves>());
 
     lczero::TarReader reader(input_tar, num_threads);
     reader.Process([&stats_manager](std::string_view tar_filename,

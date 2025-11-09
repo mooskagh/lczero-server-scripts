@@ -41,3 +41,25 @@ CREATE INDEX policy_entropy_run_percentile
     ON policy_entropy(run, percentile);
 CREATE INDEX policy_entropy_timestamp
     ON policy_entropy(timestamp);
+
+-- legal_moves table and indexes
+CREATE TABLE legal_moves (
+    id SERIAL PRIMARY KEY,
+    timestamp TIMESTAMPTZ NOT NULL,
+    run TEXT NOT NULL,
+    le_value INTEGER NOT NULL,
+    le_count BIGINT NOT NULL,
+    percentile SMALLINT CHECK (percentile >= 0 AND percentile <= 100),
+    only_percentile BOOLEAN NOT NULL
+);
+
+CREATE UNIQUE INDEX legal_moves_timestamp_run_value
+    ON legal_moves(timestamp, run, le_value);
+CREATE UNIQUE INDEX legal_moves_timestamp_run_percentile
+    ON legal_moves(timestamp, run, percentile);
+CREATE INDEX legal_moves_run_value
+    ON legal_moves(run, le_value);
+CREATE INDEX legal_moves_run_percentile
+    ON legal_moves(run, percentile);
+CREATE INDEX legal_moves_timestamp
+    ON legal_moves(timestamp);
