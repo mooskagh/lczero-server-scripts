@@ -15,6 +15,7 @@ class StatsCollector {
   // threads.
   virtual void ProcessChunk(
       std::span<const lczero::V6TrainingData> data_chunk) = 0;
+  virtual void Finalize() = 0;
 };
 
 class StatsManager {
@@ -22,6 +23,7 @@ class StatsManager {
   StatsManager(std::string_view run, absl::Time timestamp);
   void RegisterCollector(std::unique_ptr<StatsCollector> collector);
   void ProcessChunk(std::span<const lczero::V6TrainingData> data_chunk);
+  void Finalize();
 
  private:
   std::string run_;

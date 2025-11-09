@@ -11,10 +11,9 @@ class ChunkSize : public StatsCollector {
   ~ChunkSize() override;
   void ProcessChunk(
       std::span<const lczero::V6TrainingData> data_chunk) override;
+  void Finalize() override;
 
  private:
-  void Finalize();
-
   absl::Mutex mutex_;
   std::vector<size_t> histogram_;
 };

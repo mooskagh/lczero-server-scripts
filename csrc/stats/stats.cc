@@ -17,3 +17,9 @@ void StatsManager::ProcessChunk(
     collector->ProcessChunk(data_chunk);
   }
 }
+
+void StatsManager::Finalize() {
+  for (const auto& collector : collectors_) {
+    collector->Finalize();
+  }
+}
