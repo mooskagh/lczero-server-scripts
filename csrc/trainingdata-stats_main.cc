@@ -113,6 +113,7 @@ int main(int argc, char* argv[]) {
       if (result.has_value()) stats_manager.ProcessChunk(result.value());
     });
     LOG(INFO) << "Processing complete";
+    stats_manager.Finalize();
   } catch (const std::exception& e) {
     LOG(ERROR) << "Error: " << e.what();
     return EXIT_FAILURE;

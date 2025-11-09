@@ -2,13 +2,13 @@
 
 #include <iostream>
 #include <optional>
-#include <span>
 #include <string>
 #include <string_view>
 
 #include "absl/log/log.h"
 #include "absl/strings/str_cat.h"
 #include "absl/time/time.h"
+#include "absl/types/span.h"
 
 namespace lczero::training {
 
@@ -19,7 +19,10 @@ class PgValue {
   PgValue(std::nullopt_t) : value_("\\N") {}
 
   // Constructs an integer value.
-  PgValue(int64_t val) : value_(absl::StrCat(val)) {}
+  PgValue(int val) : value_(absl::StrCat(val)) {}
+
+  // Constructs an integer value.
+  PgValue(size_t val) : value_(absl::StrCat(val)) {}
 
   // Constructs a floating-point value.
   PgValue(double val) : value_(absl::StrCat(val)) {}
@@ -34,6 +37,11 @@ class PgValue {
   PgValue(absl::Time time)
       : value_(absl::FormatTime("%Y-%m-%d %H:%M:%E*S%Ez", time,
                                 absl::UTCTimeZone())) {}
+
+  // Constructs from optional value - NULL if empty, value if present.
+  template <typename T>
+  PgValue(std::optional<T> opt)
+      : PgValue(opt.has_value() ? PgValue(*opt) : PgValue(std::nullopt)) {}
 
   // Returns the formatted value as a string.
   const std::string& value() const { return value_; }
@@ -71,7 +79,7 @@ class PgValue {
 class PgCopyWriter {
  public:
   // Constructs and outputs the COPY statement header.
-  PgCopyWriter(std::string_view table, std::span<const std::string> columns)
+  PgCopyWriter(std::string_view table, absl::Span<const std::string> columns)
       : num_columns_(columns.size()) {
     std::string header = absl::StrCat("COPY ", table, " (");
     for (size_t i = 0; i < columns.size(); ++i) {
@@ -83,7 +91,7 @@ class PgCopyWriter {
   }
 
   // Outputs a row of values, tab-separated.
-  void AddRow(std::span<const PgValue> values) {
+  void AddRow(absl::Span<const PgValue> values) {
     if (values.size() != num_columns_)
       LOG(FATAL) << "Column count mismatch: expected " << num_columns_
                  << ", got " << values.size();

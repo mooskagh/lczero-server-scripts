@@ -15,7 +15,8 @@ class StatsCollector {
   // threads.
   virtual void ProcessChunk(
       std::span<const lczero::V6TrainingData> data_chunk) = 0;
-  virtual void Finalize() = 0;
+  // Doesn't have to be thread-safe, called once after all chunks processed.
+  virtual void Finalize(std::string_view run, absl::Time timestamp) = 0;
 };
 
 class StatsManager {

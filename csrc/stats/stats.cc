@@ -20,6 +20,6 @@ void StatsManager::ProcessChunk(
 
 void StatsManager::Finalize() {
   for (const auto& collector : collectors_) {
-    collector->Finalize();
+    collector->Finalize(run_, timestamp_);
   }
 }
