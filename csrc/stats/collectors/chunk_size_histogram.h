@@ -10,6 +10,8 @@ class ChunkSizeHistogram : public StatsCollector {
  public:
   void ProcessChunk(
       std::span<const lczero::V6TrainingData> data_chunk) override;
+  void Finalize(pqxx::connection& conn, std::string_view timestamp,
+                std::string_view run) override;
 
   const std::map<size_t, size_t>& GetHistogram() const { return histogram_; }
 
