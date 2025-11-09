@@ -9,6 +9,7 @@
 
 #include "csrc/reading/process_file.h"
 #include "csrc/reading/tar_reader.h"
+#include "csrc/stats/collectors/chunk_size_histogram.h"
 #include "csrc/stats/stats.h"
 
 ABSL_FLAG(std::string, input_tar, "", "Path to input tar file");
@@ -35,6 +36,7 @@ int main(int argc, char* argv[]) {
             << " threads";
 
   StatsManager stats_manager;
+  stats_manager.RegisterCollector(std::make_unique<ChunkSizeHistogram>());
 
   try {
     lczero::TarReader reader(input_tar, num_threads);

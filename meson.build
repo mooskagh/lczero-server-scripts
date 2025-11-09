@@ -33,6 +33,7 @@ files = [
   'csrc/reading/process_file.cc',
   'csrc/utils/gz.cc',
   'csrc/stats/stats.cc',
+  'csrc/stats/collectors/chunk_size_histogram.cc',
 ]
 
 trainingdata_stats_files = [
