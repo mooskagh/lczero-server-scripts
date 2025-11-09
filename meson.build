@@ -27,6 +27,7 @@ absl_flags_dep = dependency('absl_flags_parse',
                             fallback: ['abseil-cpp', 'absl_flags_parse_dep'],
                             default_options : ['warning_level=0', 'cpp_std=c++20'])
 zlib_dep = dependency('zlib')
+pqxx_dep = dependency('libpqxx')
 
 files = [
   'csrc/reading/tar_reader.cc',
@@ -42,4 +43,4 @@ trainingdata_stats_files = [
 
 executable('trainingdata-stats', trainingdata_stats_files + files,
            include_directories: includes,
-           dependencies: [absl_log_dep, absl_log_init_dep, absl_flags_dep, zlib_dep])
+           dependencies: [absl_log_dep, absl_log_init_dep, absl_flags_dep, zlib_dep, pqxx_dep])
