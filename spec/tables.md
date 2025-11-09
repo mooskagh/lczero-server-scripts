@@ -44,7 +44,10 @@ tracking.
 
 ## Example: CREATE TABLE for policy_entropy
 
+Add this to [initilize.sql](./initilize.sql):
+
 ```sql
+-- policy_entropy table and indexes
 CREATE TABLE policy_entropy (
     id SERIAL PRIMARY KEY,
     timestamp TIMESTAMPTZ NOT NULL,
@@ -98,4 +101,3 @@ Easiest to do it like this:
     `only_percentile` TRUE.
   * if current bucket boundary is exactly equal to next percentile, fill
     `percentile` column of the current bucket row.
-    
