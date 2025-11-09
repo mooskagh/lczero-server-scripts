@@ -32,6 +32,7 @@ files = [
   'csrc/reading/tar_reader.cc',
   'csrc/reading/process_file.cc',
   'csrc/utils/gz.cc',
+  'csrc/stats/stats.cc',
 ]
 
 trainingdata_stats_files = [
