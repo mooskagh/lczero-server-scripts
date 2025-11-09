@@ -66,3 +66,36 @@ CREATE INDEX policy_entropy_run_percentile
 CREATE INDEX policy_entropy_timestamp
     ON policy_entropy(timestamp);
 ```
+
+## Implementation notes
+
+Normally, we'd go over ≈10 million items. It's better to accumulate them into a
+vector of long values, and then sort and build buckets/percentiles in
+Finalize().
+
+On interaction between percentiles and fixed buckets:
+
+* Logically, they are independent (do not align!), but
+* If a percentile happens to fall exactly on a fixed bucket boundary, we store
+  them as a single row.
+* If a percentile falls between two fixed buckets, we add an extra row for it,
+  with `only_percentile` TRUE.
+
+All percentiles must be present. If they fall at the same value, multiple
+percentiles will share the same row with `only_percentile` TRUE for extra
+percentiles.
+
+Percentile 0 and 100 must contain the min and max values respectively.
+
+Easiest to do it like this:
+
+* Sort the collected values.
+* Build a vector of desired percentiles (e.g. 11 values).
+* Iterate through buckets, using absl::c_upper_bound to find counts ≤ bucket
+  boundaries and percentiles, and taking note of which percentiles have been
+  output already. Then,
+  * while subsequent percentile is < current bucket boundary, output it with
+    `only_percentile` TRUE.
+  * if current bucket boundary is exactly equal to next percentile, fill
+    `percentile` column of the current bucket row.
+    

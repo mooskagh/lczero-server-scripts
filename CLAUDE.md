@@ -10,7 +10,8 @@ in the `builddir/`.
 
 ## Testing and Building
 
-* Build: `meson compile -C builddir/` from build directory
+* Build: `meson compile -C builddir/` from build directory for debug build or
+  `just build` for release build (located in `build/release`).
 * Format code: `just format`
 * We use Google C++ style guide.
   * That means 80 columns.
@@ -19,12 +20,12 @@ in the `builddir/`.
     without braces, for example:
       `if (condition) return value;`
   * Prefer `absl` to `std` (e.g. `absl::c_` algorithms, `absl::Mutex`,
-    `absl::StrCat`, etc.)
+    `absl::StrCat`, etc.). Prefer `absl::flat_hash_map` (or `absl::btree_map` if
+    we need ordered keys) to `std::unordered_map` or `std::map`.
 * We use `uv` for Python package and venv management, and to running the
   application.
-* To test it, run
-  `build/release/trainingdata-stats --input_tar=/home/crem/tmp/2025-11/training-run2-test91-20251108-1317.tar`
-
+* To test it, build using `just build` run
+  `build/release/trainingdata-stats --input_tar=/home/crem/tmp/2025-11/training-run2-test91-20251108-1317.tar --run=t90`
 
 ## IMPORTANT
 
@@ -36,5 +37,3 @@ in the `builddir/`.
 ## Documentation
 
 * Documentation is in the `spec/` directory.
-
-  
