@@ -3,7 +3,7 @@
 #include <utility>
 #include <vector>
 
-StatsManager::StatsManager(std::string_view run, std::string_view timestamp)
+StatsManager::StatsManager(std::string_view run, absl::Time timestamp)
     : run_(run), timestamp_(timestamp) {}
 
 void StatsManager::RegisterCollector(

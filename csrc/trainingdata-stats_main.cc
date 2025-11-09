@@ -4,6 +4,8 @@
 #include <absl/log/initialize.h>
 #include <absl/log/log.h>
 #include <absl/strings/str_cat.h>
+#include <absl/strings/str_format.h>
+#include <absl/time/time.h>
 
 #include <cstdlib>
 #include <filesystem>
@@ -26,21 +28,30 @@ ABSL_FLAG(std::string, timestamp, "",
           "provided)");
 
 namespace {
-std::optional<std::string> ExtractAndFormatTimestamp(
-    std::string_view input_tar) {
+std::optional<absl::Time> ParseTimestampString(std::string_view ts) {
+  if (ts.size() != 13 || ts[8] != '-') return std::nullopt;
+  int year = std::stoi(std::string(ts.substr(0, 4)));
+  int month = std::stoi(std::string(ts.substr(4, 2)));
+  int day = std::stoi(std::string(ts.substr(6, 2)));
+  int hour = std::stoi(std::string(ts.substr(9, 2)));
+  int minute = std::stoi(std::string(ts.substr(11, 2)));
+  absl::CivilSecond cs(year, month, day, hour, minute, 0);
+  return absl::FromCivil(cs, absl::UTCTimeZone());
+}
+
+std::optional<absl::Time> ExtractAndParseTimestamp(std::string_view input_tar) {
   std::string filename = std::filesystem::path(input_tar).filename();
   std::regex timestamp_regex(R"((\d{8}-\d{4}))");
   std::smatch match;
   if (std::regex_search(filename, match, timestamp_regex)) {
     std::string extracted_ts = match[1].str();
     LOG(INFO) << "Extracted timestamp from filename: " << extracted_ts;
-    // Reformat timestamp from YYYYMMDD-HHMI to YYYY-MM-DD HH:MI:00
-    std::string formatted_timestamp =
-        extracted_ts.substr(0, 4) + "-" + extracted_ts.substr(4, 2) + "-" +
-        extracted_ts.substr(6, 2) + " " + extracted_ts.substr(9, 2) + ":" +
-        extracted_ts.substr(11, 2) + ":00";
-    LOG(INFO) << "Reformatted timestamp: " << formatted_timestamp;
-    return formatted_timestamp;
+    auto timestamp = ParseTimestampString(extracted_ts);
+    if (timestamp) {
+      LOG(INFO) << "Parsed timestamp: "
+                << absl::FormatTime(*timestamp, absl::UTCTimeZone());
+    }
+    return timestamp;
   }
   return std::nullopt;
 }
@@ -63,14 +74,23 @@ int main(int argc, char* argv[]) {
     return EXIT_FAILURE;
   }
 
-  std::string timestamp = absl::GetFlag(FLAGS_timestamp);
-  if (timestamp.empty()) {
-    auto formatted_timestamp = ExtractAndFormatTimestamp(input_tar);
-    if (formatted_timestamp) {
-      timestamp = *formatted_timestamp;
+  std::string timestamp_str = absl::GetFlag(FLAGS_timestamp);
+  absl::Time timestamp;
+  if (timestamp_str.empty()) {
+    auto parsed_timestamp = ExtractAndParseTimestamp(input_tar);
+    if (parsed_timestamp) {
+      timestamp = *parsed_timestamp;
     } else {
       LOG(ERROR) << "Timestamp not provided and could not be extracted from "
                     "tar filename";
+      return EXIT_FAILURE;
+    }
+  } else {
+    auto parsed_timestamp = ParseTimestampString(timestamp_str);
+    if (parsed_timestamp) {
+      timestamp = *parsed_timestamp;
+    } else {
+      LOG(ERROR) << "Timestamp flag must be in format YYYYMMDD-HHMM";
       return EXIT_FAILURE;
     }
   }

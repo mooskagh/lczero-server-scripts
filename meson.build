@@ -26,6 +26,12 @@ absl_log_init_dep = dependency('absl_log_initialize',
 absl_flags_dep = dependency('absl_flags_parse',
                             fallback: ['abseil-cpp', 'absl_flags_parse_dep'],
                             default_options : ['warning_level=0', 'cpp_std=c++20'])
+absl_time_dep = dependency('absl_time',
+                           fallback: ['abseil-cpp', 'absl_time_dep'],
+                           default_options : ['warning_level=0', 'cpp_std=c++20'])
+absl_str_format_dep = dependency('absl_str_format',
+                                 fallback: ['abseil-cpp', 'absl_str_format_dep'],
+                                 default_options : ['warning_level=0', 'cpp_std=c++20'])
 zlib_dep = dependency('zlib')
 
 files = [
@@ -42,4 +48,5 @@ trainingdata_stats_files = [
 
 executable('trainingdata-stats', trainingdata_stats_files + files,
            include_directories: includes,
-           dependencies: [absl_log_dep, absl_log_init_dep, absl_flags_dep, zlib_dep])
+           dependencies: [absl_log_dep, absl_log_init_dep, absl_flags_dep,
+                          absl_time_dep, absl_str_format_dep, zlib_dep])

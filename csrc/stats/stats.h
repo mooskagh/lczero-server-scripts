@@ -5,6 +5,7 @@
 #include <string_view>
 #include <vector>
 
+#include "absl/time/time.h"
 #include "libs/lc0/src/trainingdata/trainingdata_v6.h"
 
 class StatsCollector {
@@ -18,12 +19,12 @@ class StatsCollector {
 
 class StatsManager {
  public:
-  StatsManager(std::string_view run, std::string_view timestamp);
+  StatsManager(std::string_view run, absl::Time timestamp);
   void RegisterCollector(std::unique_ptr<StatsCollector> collector);
   void ProcessChunk(std::span<const lczero::V6TrainingData> data_chunk);
 
  private:
   std::string run_;
-  std::string timestamp_;
+  absl::Time timestamp_;
   std::vector<std::unique_ptr<StatsCollector>> collectors_;
 };
