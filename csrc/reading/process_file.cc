@@ -3,6 +3,7 @@
 #include <absl/log/log.h>
 
 #include <filesystem>
+#include <optional>
 #include <vector>
 
 #include "csrc/utils/gz.h"
@@ -11,34 +12,35 @@
 
 namespace lczero {
 
-void ProcessFile(std::string_view tar_filename, std::string filepath,
-                 long offset, size_t length) {
+std::optional<std::vector<V6TrainingData>> ProcessFile(
+    std::string_view tar_filename, std::string filepath, long offset,
+    size_t length) {
   std::filesystem::path path(filepath);
 
-  if (path.filename() == "LICENSE") return;
+  if (path.filename() == "LICENSE") return std::nullopt;
 
   if (path.extension() != ".gz") {
     LOG(WARNING) << "Skipping file without .gz extension: " << filepath;
-    return;
+    return std::nullopt;
   }
 
   FILE* file = fopen(std::string(tar_filename).c_str(), "rb");
   if (!file) {
     LOG(WARNING) << "Failed to open tar file: " << tar_filename;
-    return;
+    return std::nullopt;
   }
   FileHandle file_handle(file);
 
   if (fseek(file, offset, SEEK_SET) != 0) {
     LOG(WARNING) << "Failed to seek to offset " << offset
                  << " for file: " << filepath;
-    return;
+    return std::nullopt;
   }
 
   std::string compressed_data(length, '\0');
   if (fread(compressed_data.data(), 1, length, file) != length) {
     LOG(WARNING) << "Failed to read file: " << filepath;
-    return;
+    return std::nullopt;
   }
 
   std::string decompressed_data;
@@ -47,7 +49,7 @@ void ProcessFile(std::string_view tar_filename, std::string filepath,
   } catch (const training::GunzipError& e) {
     LOG(WARNING) << "Failed to decompress file: " << filepath << " - "
                  << e.what();
-    return;
+    return std::nullopt;
   }
 
   if (decompressed_data.size() % sizeof(V6TrainingData) != 0) {
@@ -55,7 +57,7 @@ void ProcessFile(std::string_view tar_filename, std::string filepath,
                     "V6TrainingData struct size: "
                  << filepath << " (size: " << decompressed_data.size()
                  << ", expected multiple of " << sizeof(V6TrainingData) << ")";
-    return;
+    return std::nullopt;
   }
 
   const V6TrainingData* data_ptr =
@@ -66,7 +68,7 @@ void ProcessFile(std::string_view tar_filename, std::string filepath,
 
   LOG(INFO) << "Processed " << filepath << ": " << num_samples << " samples";
 
-  // TODO: Process samples for statistics
+  return samples;
 }
 
 }  // namespace lczero

@@ -8,6 +8,8 @@
 class StatsCollector {
  public:
   virtual ~StatsCollector() = default;
+  // Important! Must be thread-safe, called simultaneously from multiple
+  // threads.
   virtual void ProcessChunk(
       std::span<const lczero::V6TrainingData> data_chunk) = 0;
 };

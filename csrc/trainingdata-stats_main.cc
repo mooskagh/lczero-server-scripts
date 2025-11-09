@@ -9,6 +9,7 @@
 
 #include "csrc/reading/process_file.h"
 #include "csrc/reading/tar_reader.h"
+#include "csrc/stats/stats.h"
 
 ABSL_FLAG(std::string, input_tar, "", "Path to input tar file");
 ABSL_FLAG(int, threads, 0,
@@ -33,9 +34,16 @@ int main(int argc, char* argv[]) {
   LOG(INFO) << "Processing tar file: " << input_tar << " with " << num_threads
             << " threads";
 
+  StatsManager stats_manager;
+
   try {
     lczero::TarReader reader(input_tar, num_threads);
-    reader.Process(lczero::ProcessFile);
+    reader.Process([&stats_manager](std::string_view tar_filename,
+                                    std::string filepath, long offset,
+                                    size_t length) {
+      auto result = lczero::ProcessFile(tar_filename, filepath, offset, length);
+      if (result.has_value()) stats_manager.ProcessChunk(result.value());
+    });
     LOG(INFO) << "Processing complete";
   } catch (const std::exception& e) {
     LOG(ERROR) << "Error processing tar file: " << e.what();
