@@ -40,6 +40,7 @@ files = [
   'csrc/utils/gz.cc',
   'csrc/stats/stats.cc',
   'csrc/stats/collectors/chunk_size.cc',
+  'csrc/stats/collectors/policy_entropy.cc',
 ]
 
 trainingdata_stats_files = [
