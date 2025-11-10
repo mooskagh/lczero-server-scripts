@@ -6,7 +6,7 @@ project(
   default_options : [
     'warning_level=3',
     'cpp_std=c++20',
-    'werror=true',
+    'force_fallback_for=abseil-cpp',
   ],
 )
 
@@ -17,21 +17,12 @@ endif
 
 includes = include_directories('csrc', 'libs/lc0/src')
 
-absl_log_dep = dependency('absl_log',
-                          fallback: ['abseil-cpp', 'absl_log_dep'],
-                          default_options : ['warning_level=0', 'cpp_std=c++20'])
-absl_log_init_dep = dependency('absl_log_initialize',
-                               fallback: ['abseil-cpp', 'absl_log_initialize_dep'],
-                               default_options : ['warning_level=0', 'cpp_std=c++20'])
-absl_flags_dep = dependency('absl_flags_parse',
-                            fallback: ['abseil-cpp', 'absl_flags_parse_dep'],
-                            default_options : ['warning_level=0', 'cpp_std=c++20'])
-absl_time_dep = dependency('absl_time',
-                           fallback: ['abseil-cpp', 'absl_time_dep'],
-                           default_options : ['warning_level=0', 'cpp_std=c++20'])
-absl_str_format_dep = dependency('absl_str_format',
-                                 fallback: ['abseil-cpp', 'absl_str_format_dep'],
-                                 default_options : ['warning_level=0', 'cpp_std=c++20'])
+abseil = subproject('abseil-cpp')
+absl_log_dep = abseil.get_variable('absl_log_dep').as_system()
+absl_log_init_dep = abseil.get_variable('absl_log_dep').as_system()
+absl_flags_dep = abseil.get_variable('absl_flags_dep').as_system()
+absl_time_dep = abseil.get_variable('absl_time_dep').as_system()
+absl_str_format_dep = abseil.get_variable('absl_strings_dep').as_system()
 zlib_dep = dependency('zlib')
 
 files = [
