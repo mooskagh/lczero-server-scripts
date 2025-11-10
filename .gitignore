@@ -35,3 +35,10 @@ env/
 
 # uv
 .uv/
+
+# Meson
+builddir/
+subprojects/*/
+subprojects/packagecache/
+subprojects/.wraplock
+!subprojects/*.wrap
