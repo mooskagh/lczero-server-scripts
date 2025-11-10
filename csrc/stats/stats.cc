@@ -13,12 +13,14 @@ void StatsManager::RegisterCollector(
 
 void StatsManager::ProcessChunk(
     std::span<const lczero::V6TrainingData> data_chunk) {
+  ++chunk_count_;
   for (const auto& collector : collectors_) {
     collector->ProcessChunk(data_chunk);
   }
 }
 
 void StatsManager::Finalize() {
+  if (chunk_count_ == 0) return;
   for (const auto& collector : collectors_) {
     collector->Finalize(run_, timestamp_);
   }

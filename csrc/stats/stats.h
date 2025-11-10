@@ -1,5 +1,6 @@
 #pragma once
 
+#include <atomic>
 #include <memory>
 #include <span>
 #include <string_view>
@@ -30,4 +31,5 @@ class StatsManager {
   std::string run_;
   absl::Time timestamp_;
   std::vector<std::unique_ptr<StatsCollector>> collectors_;
+  std::atomic<size_t> chunk_count_{0};
 };
