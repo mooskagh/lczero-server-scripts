@@ -41,9 +41,8 @@ void ChunkSize::Finalize(std::string_view run, absl::Time timestamp) {
   const size_t total_count = cumulative.back();
 
   // Output PostgreSQL COPY commands.
-  const std::array<std::string, 6> columns = {"timestamp",  "run",
-                                              "le_value",   "le_count",
-                                              "percentile", "only_percentile"};
+  const std::array<std::string, 6> columns = {
+      "time", "run", "le_value", "le_count", "percentile", "only_percentile"};
   PgCopyWriter writer("chunk_size", columns);
 
   // Percentiles to track.

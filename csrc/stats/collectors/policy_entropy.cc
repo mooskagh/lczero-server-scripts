@@ -62,9 +62,8 @@ void PolicyEntropy::Finalize(std::string_view run, absl::Time timestamp) {
   for (int i = -16; i <= 6; ++i) buckets.push_back(std::pow(2.0, i / 2.0));
   buckets.push_back(std::numeric_limits<double>::infinity());
 
-  const std::array<std::string, 6> columns = {"timestamp",  "run",
-                                              "le_value",   "le_count",
-                                              "percentile", "only_percentile"};
+  const std::array<std::string, 6> columns = {
+      "time", "run", "le_value", "le_count", "percentile", "only_percentile"};
   PgCopyWriter writer("policy_entropy", columns);
 
   size_t percentile_idx = 0;
