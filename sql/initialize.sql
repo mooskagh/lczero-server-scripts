@@ -81,3 +81,20 @@ CREATE INDEX move_stats_run_position_move
     ON move_stats(run, position, move_idx);
 CREATE INDEX move_stats_time
     ON move_stats(time);
+
+-- game_outcomes table and indexes
+CREATE TABLE game_outcomes (
+    id SERIAL PRIMARY KEY,
+    time TIMESTAMPTZ NOT NULL,
+    run TEXT NOT NULL,
+    white BIGINT NOT NULL,
+    draw BIGINT NOT NULL,
+    black BIGINT NOT NULL
+);
+
+CREATE UNIQUE INDEX game_outcomes_time_run
+    ON game_outcomes(time, run);
+CREATE INDEX game_outcomes_run
+    ON game_outcomes(run);
+CREATE INDEX game_outcomes_time
+    ON game_outcomes(time);

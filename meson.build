@@ -34,6 +34,7 @@ files = [
   'csrc/stats/collectors/policy_entropy.cc',
   'csrc/stats/collectors/legal_moves.cc',
   'csrc/stats/collectors/move_stats.cc',
+  'csrc/stats/collectors/game_outcomes.cc',
 ]
 
 trainingdata_stats_files = [

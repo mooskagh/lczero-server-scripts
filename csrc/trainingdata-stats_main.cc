@@ -17,6 +17,7 @@
 #include "csrc/reading/process_file.h"
 #include "csrc/reading/tar_reader.h"
 #include "csrc/stats/collectors/chunk_size.h"
+#include "csrc/stats/collectors/game_outcomes.h"
 #include "csrc/stats/collectors/legal_moves.h"
 #include "csrc/stats/collectors/move_stats.h"
 #include "csrc/stats/collectors/policy_entropy.h"
@@ -110,6 +111,7 @@ int main(int argc, char* argv[]) {
     stats_manager.RegisterCollector(std::make_unique<PolicyEntropy>());
     stats_manager.RegisterCollector(std::make_unique<LegalMoves>());
     stats_manager.RegisterCollector(std::make_unique<MoveStats>());
+    stats_manager.RegisterCollector(std::make_unique<GameOutcomes>());
 
     lczero::TarReader reader(input_tar, num_threads);
     reader.Process([&stats_manager](std::string_view tar_filename,

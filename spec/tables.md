@@ -44,7 +44,7 @@ tracking.
 
 ## Example: CREATE TABLE for policy_entropy
 
-Add this to [initilize.sql](./initilize.sql):
+Add this to [initialize.sql](../sql/initialize.sql):
 
 ```sql
 -- policy_entropy table and indexes
@@ -101,3 +101,6 @@ Easiest to do it like this:
     `only_percentile` TRUE.
   * if current bucket boundary is exactly equal to next percentile, fill
     `percentile` column of the current bucket row.
+
+The "chunk" that we look into, is vector of
+[`V6TrainingData`](../libs/lc0/src/trainingdata/trainingdata_v6.h).
