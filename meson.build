@@ -35,6 +35,7 @@ files = [
   'csrc/stats/collectors/legal_moves.cc',
   'csrc/stats/collectors/move_stats.cc',
   'csrc/stats/collectors/game_outcomes.cc',
+  'csrc/stats/collectors/nodes_per_move.cc',
 ]
 
 trainingdata_stats_files = [

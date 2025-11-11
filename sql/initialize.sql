@@ -98,3 +98,19 @@ CREATE INDEX game_outcomes_run
     ON game_outcomes(run);
 CREATE INDEX game_outcomes_time
     ON game_outcomes(time);
+
+-- nodes_per_move table and indexes
+CREATE TABLE nodes_per_move (
+    id SERIAL PRIMARY KEY,
+    time TIMESTAMPTZ NOT NULL,
+    run TEXT NOT NULL,
+    percentile SMALLINT NOT NULL CHECK (percentile >= 0 AND percentile <= 100),
+    value INTEGER NOT NULL
+);
+
+CREATE UNIQUE INDEX nodes_per_move_time_run_percentile
+    ON nodes_per_move(time, run, percentile);
+CREATE INDEX nodes_per_move_run_percentile
+    ON nodes_per_move(run, percentile);
+CREATE INDEX nodes_per_move_time
+    ON nodes_per_move(time);
