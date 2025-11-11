@@ -63,3 +63,21 @@ CREATE INDEX legal_moves_run_percentile
     ON legal_moves(run, percentile);
 CREATE INDEX legal_moves_time
     ON legal_moves(time);
+
+-- move_stats table and indexes
+CREATE TABLE move_stats (
+    id SERIAL PRIMARY KEY,
+    time TIMESTAMPTZ NOT NULL,
+    run TEXT NOT NULL,
+    position INTEGER NOT NULL,
+    move_idx INTEGER NOT NULL,
+    count BIGINT NOT NULL,
+    frequency DOUBLE PRECISION NOT NULL
+);
+
+CREATE UNIQUE INDEX move_stats_time_run_position_move
+    ON move_stats(time, run, position, move_idx);
+CREATE INDEX move_stats_run_position_move
+    ON move_stats(run, position, move_idx);
+CREATE INDEX move_stats_time
+    ON move_stats(time);
