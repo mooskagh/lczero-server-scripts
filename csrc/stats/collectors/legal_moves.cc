@@ -45,30 +45,26 @@ void LegalMoves::Finalize(std::string_view run, absl::Time timestamp) {
   const size_t total_count = cumulative.back();
 
   // Output PostgreSQL COPY commands.
-  const std::array<std::string, 6> columns = {
-      "time", "run", "le_value", "le_count", "percentile", "only_percentile"};
+  const std::array<std::string, 4> columns = {"time", "run", "value",
+                                              "percentile"};
   PgCopyWriter writer("legal_moves", columns);
 
   // Percentiles to track.
   const std::array<int, 11> percentiles = {0,  1,  5,  10, 25, 50,
                                            75, 90, 95, 99, 100};
-  size_t next_percentile_idx = 0;
 
-  for (size_t value = 0; value <= max_size; ++value) {
-    const size_t cumulative_count = cumulative[value];
+  for (int p : percentiles) {
+    const size_t target_count = (total_count * p + 99) / 100;
+    size_t value = 0;
 
-    // Check if we crossed the next percentile boundary.
-    std::optional<int> percentile;
-    if (next_percentile_idx < percentiles.size()) {
-      const int p = percentiles[next_percentile_idx];
-      const size_t target_count = (total_count * p + 99) / 100;
-      if (cumulative_count >= target_count) {
-        percentile = p;
-        ++next_percentile_idx;
-      }
+    if (p == 0) {
+      // Special case: 0th percentile is the minimum value.
+      while (value <= max_size && cumulative[value] == 0) ++value;
+    } else {
+      // Find first value where cumulative count >= target.
+      while (value <= max_size && cumulative[value] < target_count) ++value;
     }
 
-    writer.AddRow(
-        {PgValue(timestamp), run, value, cumulative_count, percentile, false});
+    writer.AddRow({PgValue(timestamp), run, value, p});
   }
 }

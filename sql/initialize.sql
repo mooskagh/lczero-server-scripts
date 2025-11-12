@@ -41,18 +41,12 @@ CREATE TABLE legal_moves (
     id SERIAL PRIMARY KEY,
     time TIMESTAMPTZ NOT NULL,
     run TEXT NOT NULL,
-    le_value INTEGER NOT NULL,
-    le_count BIGINT NOT NULL,
-    percentile SMALLINT CHECK (percentile >= 0 AND percentile <= 100),
-    only_percentile BOOLEAN NOT NULL
+    value INTEGER NOT NULL,
+    percentile SMALLINT NOT NULL CHECK (percentile >= 0 AND percentile <= 100)
 );
 
-CREATE UNIQUE INDEX legal_moves_time_run_value
-    ON legal_moves(time, run, le_value);
 CREATE UNIQUE INDEX legal_moves_time_run_percentile
     ON legal_moves(time, run, percentile);
-CREATE INDEX legal_moves_run_value
-    ON legal_moves(run, le_value);
 CREATE INDEX legal_moves_run_percentile
     ON legal_moves(run, percentile);
 CREATE INDEX legal_moves_time
