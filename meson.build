@@ -36,6 +36,7 @@ files = [
   'csrc/stats/collectors/move_stats.cc',
   'csrc/stats/collectors/game_outcomes.cc',
   'csrc/stats/collectors/nodes_per_move.cc',
+  'csrc/stats/collectors/percentile_metrics.cc',
 ]
 
 trainingdata_stats_files = [

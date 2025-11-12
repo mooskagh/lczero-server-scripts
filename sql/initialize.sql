@@ -108,3 +108,20 @@ CREATE INDEX nodes_per_move_run_percentile
     ON nodes_per_move(run, percentile);
 CREATE INDEX nodes_per_move_time
     ON nodes_per_move(time);
+
+-- percentile_metrics table and indexes
+CREATE TABLE percentile_metrics (
+    id SERIAL PRIMARY KEY,
+    time TIMESTAMPTZ NOT NULL,
+    run TEXT NOT NULL,
+    metric TEXT NOT NULL,
+    percentile SMALLINT NOT NULL CHECK (percentile >= 0 AND percentile <= 100),
+    value DOUBLE PRECISION NOT NULL
+);
+
+CREATE UNIQUE INDEX percentile_metrics_time_run_metric_percentile
+    ON percentile_metrics(time, run, metric, percentile);
+CREATE INDEX percentile_metrics_run_metric_percentile
+    ON percentile_metrics(run, metric, percentile);
+CREATE INDEX percentile_metrics_time
+    ON percentile_metrics(time);

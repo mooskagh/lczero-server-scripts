@@ -21,6 +21,7 @@
 #include "csrc/stats/collectors/legal_moves.h"
 #include "csrc/stats/collectors/move_stats.h"
 #include "csrc/stats/collectors/nodes_per_move.h"
+#include "csrc/stats/collectors/percentile_metrics.h"
 #include "csrc/stats/collectors/policy_entropy.h"
 #include "csrc/stats/stats.h"
 
@@ -114,6 +115,7 @@ int main(int argc, char* argv[]) {
     stats_manager.RegisterCollector(std::make_unique<MoveStats>());
     stats_manager.RegisterCollector(std::make_unique<GameOutcomes>());
     stats_manager.RegisterCollector(std::make_unique<NodesPerMove>());
+    stats_manager.RegisterCollector(std::make_unique<PercentileMetrics>());
 
     lczero::TarReader reader(input_tar, num_threads);
     reader.Process([&stats_manager](std::string_view tar_filename,
