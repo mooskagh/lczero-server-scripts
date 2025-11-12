@@ -6,14 +6,14 @@
 #include "absl/synchronization/mutex.h"
 #include "csrc/stats/stats.h"
 
-class ChunkSize : public StatsCollector {
+class GameLength : public StatsCollector {
  public:
-  ~ChunkSize() override;
+  ~GameLength() override;
   void ProcessChunk(
       std::span<const lczero::V6TrainingData> data_chunk) override;
   void Finalize(std::string_view run, absl::Time timestamp) override;
 
  private:
   absl::Mutex mutex_;
-  std::vector<size_t> histogram_;
+  std::vector<uint32_t> raw_values_;
 };

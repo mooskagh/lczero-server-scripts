@@ -16,7 +16,7 @@
 
 #include "csrc/reading/process_file.h"
 #include "csrc/reading/tar_reader.h"
-#include "csrc/stats/collectors/chunk_size.h"
+#include "csrc/stats/collectors/game_length.h"
 #include "csrc/stats/collectors/game_outcomes.h"
 #include "csrc/stats/collectors/legal_moves.h"
 #include "csrc/stats/collectors/move_stats.h"
@@ -108,7 +108,7 @@ int main(int argc, char* argv[]) {
 
   try {
     StatsManager stats_manager(run, timestamp);
-    stats_manager.RegisterCollector(std::make_unique<ChunkSize>());
+    stats_manager.RegisterCollector(std::make_unique<GameLength>());
     stats_manager.RegisterCollector(std::make_unique<PolicyEntropy>());
     stats_manager.RegisterCollector(std::make_unique<LegalMoves>());
     stats_manager.RegisterCollector(std::make_unique<MoveStats>());

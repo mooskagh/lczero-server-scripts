@@ -30,7 +30,7 @@ files = [
   'csrc/reading/process_file.cc',
   'csrc/utils/gz.cc',
   'csrc/stats/stats.cc',
-  'csrc/stats/collectors/chunk_size.cc',
+  'csrc/stats/collectors/game_length.cc',
   'csrc/stats/collectors/policy_entropy.cc',
   'csrc/stats/collectors/legal_moves.cc',
   'csrc/stats/collectors/move_stats.cc',

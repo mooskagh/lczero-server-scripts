@@ -1,24 +1,18 @@
--- chunk_size table and indexes
-CREATE TABLE chunk_size (
+-- game_length table and indexes
+CREATE TABLE game_length (
     id SERIAL PRIMARY KEY,
     time TIMESTAMPTZ NOT NULL,
     run TEXT NOT NULL,
-    le_value INTEGER NOT NULL,
-    le_count BIGINT NOT NULL,
-    percentile SMALLINT CHECK (percentile >= 0 AND percentile <= 100),
-    only_percentile BOOLEAN NOT NULL
+    percentile SMALLINT NOT NULL CHECK (percentile >= 0 AND percentile <= 100),
+    value INTEGER NOT NULL
 );
 
-CREATE UNIQUE INDEX chunk_size_time_run_value
-    ON chunk_size(time, run, le_value);
-CREATE UNIQUE INDEX chunk_size_time_run_percentile
-    ON chunk_size(time, run, percentile);
-CREATE INDEX chunk_size_run_value
-    ON chunk_size(run, le_value);
-CREATE INDEX chunk_size_run_percentile
-    ON chunk_size(run, percentile);
-CREATE INDEX chunk_size_time
-    ON chunk_size(time);
+CREATE UNIQUE INDEX game_length_time_run_percentile
+    ON game_length(time, run, percentile);
+CREATE INDEX game_length_run_percentile
+    ON game_length(run, percentile);
+CREATE INDEX game_length_time
+    ON game_length(time);
 
 -- policy_entropy table and indexes
 CREATE TABLE policy_entropy (
