@@ -108,7 +108,7 @@ CREATE TABLE percentile_metrics (
     id SERIAL PRIMARY KEY,
     time TIMESTAMPTZ NOT NULL,
     run TEXT NOT NULL,
-    metric TEXT NOT NULL,
+    metric metric_name NOT NULL,
     percentile SMALLINT NOT NULL CHECK (percentile >= 0 AND percentile <= 100),
     value DOUBLE PRECISION NOT NULL
 );

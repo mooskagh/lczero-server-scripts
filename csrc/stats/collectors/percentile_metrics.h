@@ -23,7 +23,7 @@ class PercentileMetrics : public StatsCollector {
     std::function<float(const lczero::V6TrainingData&)> extractor;
   };
 
-  static constexpr size_t kNumMetrics = 22;
+  static constexpr size_t kNumMetrics = 26;
   static const std::array<MetricDef, kNumMetrics> kMetrics;
 
   absl::Mutex mutex_;

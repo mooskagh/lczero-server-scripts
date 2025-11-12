@@ -36,6 +36,10 @@ const std::array<PercentileMetrics::MetricDef, PercentileMetrics::kNumMetrics>
         {"m_adiff",
          [](const auto& d) { return std::abs(d.best_m - d.orig_m); }},
         {"m_pdiff", [](const auto& d) { return d.best_m - d.played_m; }},
+        {"root_aq", [](const auto& d) { return std::abs(d.root_q); }},
+        {"best_aq", [](const auto& d) { return std::abs(d.best_q); }},
+        {"orig_aq", [](const auto& d) { return std::abs(d.orig_q); }},
+        {"played_aq", [](const auto& d) { return std::abs(d.played_q); }},
     }};
 
 PercentileMetrics::PercentileMetrics() = default;
