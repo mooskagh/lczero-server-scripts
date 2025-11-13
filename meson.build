@@ -15,6 +15,20 @@ if cpp_compiler.get_id() == 'clang'
   add_project_arguments('-Wno-nullability-extension', language : 'cpp')
 endif
 
+# Protobuf compilation setup
+compile_proto = find_program('libs/lc0/scripts/compile_proto.py')
+proto_gen = generator(compile_proto, output: ['@BASENAME@.pb.h'],
+  arguments : [
+    '--proto_path=@CURRENT_SOURCE_DIR@',
+    '--cpp_out=@BUILD_DIR@',
+    '@INPUT@'])
+
+lc0_proto_gen = generator(compile_proto, output: ['@BASENAME@.pb.h'],
+  arguments : [
+    '--proto_path=' + join_paths(meson.current_source_dir(), 'libs/lc0'),
+    '--cpp_out=@BUILD_DIR@',
+    '@INPUT@'])
+
 includes = include_directories('csrc', 'libs/lc0/src')
 
 abseil = subproject('abseil-cpp')
@@ -43,7 +57,25 @@ trainingdata_stats_files = [
   'csrc/trainingdata-stats_main.cc',
 ]
 
+filter_training_data_files = [
+  'csrc/filter-training-data_main.cc',
+  'csrc/utils/training_data_printer.cc',
+  'libs/lc0/src/trainingdata/reader.cc',
+  'libs/lc0/src/neural/decoder.cc',
+  'libs/lc0/src/neural/encoder.cc',
+  'libs/lc0/src/chess/board.cc',
+  'libs/lc0/src/utils/logging.cc',
+  lc0_proto_gen.process('libs/lc0/proto/net.proto',
+    preserve_path_from : join_paths(meson.current_source_dir(), 'libs/lc0')),
+]
+
 executable('trainingdata-stats', trainingdata_stats_files + files,
            include_directories: includes,
            dependencies: [absl_log_dep, absl_log_init_dep, absl_flags_dep,
                           absl_time_dep, absl_str_format_dep, zlib_dep])
+
+executable('filter-training-data', filter_training_data_files + files,
+           include_directories: includes,
+           dependencies: [absl_log_dep, absl_log_init_dep, absl_flags_dep,
+                          absl_time_dep, absl_str_format_dep, zlib_dep],
+           cpp_args: ['-mbmi2'])
